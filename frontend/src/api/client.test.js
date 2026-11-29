@@ -70,4 +70,82 @@ describe("createApiClient", () => {
       expect.any(Object),
     );
   });
+
+  it("adjunta el token Bearer en rutas protegidas y soporta 204 sin cuerpo", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(fakeResponse(null, { status: 204 }));
+    const client = createApiClient({
+      baseUrl: "/api",
+      fetchImpl,
+      getToken: () => "jwt-token-demo",
+    });
+
+    const out = await client.addFavorite("sim_rock_01");
+
+    expect(out).toBeNull();
+    expect(fetchImpl).toHaveBeenCalledWith(
+      "/api/favorites/sim_rock_01",
+      expect.objectContaining({
+        method: "PUT",
+        headers: expect.objectContaining({
+          Authorization: "Bearer jwt-token-demo",
+        }),
+      }),
+    );
+  });
+
+  it("envía JSON en eventos de escucha y onboarding", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(fakeResponse({ type: "onboarding", tracks: [] }));
+    const client = createApiClient({ baseUrl: "/api", fetchImpl });
+    client.setToken("tok-1");
+
+    await client.saveOnboarding({ genre_ids: [1, 2, 3], artist_ids: [] });
+    await client.getRecommendations({ limit: 8 });
+
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      "/api/recommendations/onboarding",
+      expect.objectContaining({
+        method: "PUT",
+        body: JSON.stringify({ genre_ids: [1, 2, 3], artist_ids: [] }),
+      }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      "/api/recommendations?limit=8",
+      expect.any(Object),
+    );
+  });
+
+  it("permite actualizar eventos con keepalive y excluir pistas al refrescar recomendaciones", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(fakeResponse({ id: 9, tracks: [] }));
+    const client = createApiClient({ baseUrl: "/api", fetchImpl });
+    client.setToken("tok-1");
+
+    await client.recordListeningEvent(
+      { track_id: "t1", seconds_listened: 10, duration_s: 120, session_id: "s1" },
+      { keepalive: true },
+    );
+    await client.updateListeningEvent(
+      9,
+      { seconds_listened: 35, duration_s: 120 },
+      { keepalive: true },
+    );
+    await client.getRecommendations({ limit: 8, excludeTrackIds: ["t1", "t2"] });
+
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      1,
+      "/api/listening/events",
+      expect.objectContaining({ method: "POST", keepalive: true }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      2,
+      "/api/listening/events/9",
+      expect.objectContaining({ method: "PUT", keepalive: true }),
+    );
+    expect(fetchImpl).toHaveBeenNthCalledWith(
+      3,
+      "/api/recommendations?limit=8&exclude_track_ids=t1%2Ct2",
+      expect.any(Object),
+    );
+  });
 });

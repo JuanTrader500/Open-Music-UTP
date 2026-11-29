@@ -176,3 +176,21 @@ múltiples lecturas de `.env` y divergencias, y deja una sola puerta de acceso.
 | ESC-03 | RF-017/018 | `User` | Factory Method | `auth/factory.py`, `auth/service.py`, `auth/router.py` | `TestUserFactory`, `test_esc03_*`, `tests/integration/test_auth_endpoints.py` |
 | ESC-04 | RF-023/024 | `ListeningRecord` | Prototype | `listening/prototype.py` | `TestListeningPrototype` + `test_esc04_*` |
 | ESC-05 | — (RNF-031) | Config única | Singleton | `core/singleton.py`, `core/config.py` | `TestSingleton` + `test_esc05_*` |
+
+---
+
+## Escenarios posteriores (Entregas 2 y Final)
+
+- **Entrega 2 · Patrones estructurales (`ESC-06` a `ESC-13`):** ver [`docs/documentacion_patrones_estructurales.md`](documentacion_patrones_estructurales.md).
+- **Entrega Final · Patrones de comportamiento y cierre (`ESC-14` a `ESC-21`):** ver [`docs/entrega-3-patrones-comportamiento.md`](entrega-3-patrones-comportamiento.md) y `backend/tests/acceptance/test_behavioral_acceptance.py` / `frontend/src/player/behavioralPatterns.test.js`.
+
+| Escenario | RF / RN | Patrón | Evidencia código | Evidencia test |
+|---|---|---|---|---|
+| `ESC-14` | `RF-011`, `RN-009` | Chain of Responsibility | `catalog/genres.py`, `catalog/service.py` | `test_behavioral_acceptance.py::test_esc14_*` |
+| `ESC-15` | `RF-025`–`027`, `RN-008` | Strategy | `recommendations/strategies.py`, `recommendations/service.py` | `test_behavioral_acceptance.py::test_esc15_*` |
+| `ESC-16` | `RF-023`, `RN-005` | Observer (`ListeningTracker`) | `frontend/src/player/listeningTracker.js`, `listening/service.py` | `behavioralPatterns.test.js`, `test_esc16_*` |
+| `ESC-17` | `RF-001/002/009`, `RN-012` | State + Observer | `frontend/src/player/playerState.js`, `events.js`, `errorHandler.js` | `behavioralPatterns.test.js` |
+| `ESC-18` | `RF-003/004/007/008`, `RN-001/011` | Sin patrón | `frontend/src/player/queue.js` | `behavioralPatterns.test.js` |
+| `ESC-19` | `RF-016` | Sin patrón | `favorites/service.py`, `favorites/router.py` | `test_behavioral_acceptance.py::test_esc19_*` |
+| `ESC-20` | `RF-022`, `RN-015` | Sin patrón | `auth/service.py`, `playlists/service.py` | `test_behavioral_acceptance.py::test_esc20_*` |
+| `ESC-21` | `RF-028`, `RN-014` | Prototype + Factory Method | `simulation/generator.py`, `simulation/cli.py` | `test_behavioral_acceptance.py::test_esc21_*` |

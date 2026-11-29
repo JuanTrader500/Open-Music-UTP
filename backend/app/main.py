@@ -22,6 +22,7 @@ from app.core.logging import (
     SecurityHeadersMiddleware,
     configure_logging,
 )
+from app.favorites.router import router as favorites_router
 from app.listening.router import router as listening_router
 from app.playlists.router import router as playlists_router
 from app.recommendations.router import router as recommendations_router
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
         auth_router,
         catalog_router,
         playlists_router,
+        favorites_router,
         listening_router,
         recommendations_router,
     ):

@@ -17,7 +17,7 @@ paralelo (ver `.opencode/PLAN_FASES_SIGUIENTES.md`).
 | `listening/prototype` (`ListeningRecord`) | `listening`, `simulation` | Crear / clonar escuchas |
 | `auth/factory` (`creator_for`, `RegisteredCreator`…) | `auth`, `simulation` | Crear usuarios |
 | `core/singleton` (`AppRuntime`, `SingletonMeta`) | **Nadie** | Solo demostración (RNF-021) |
-| `core/security` | — | **No existe aún** (trabajo de `auth`) |
+| `core/security` | `auth`, `catalog` | Argon2id, JWT (`get_current_user`/`get_optional_user`) y `LoginRateLimiter` |
 
 ## 2. Núcleo transversal (`core/*`) — lo reutilizan todos
 

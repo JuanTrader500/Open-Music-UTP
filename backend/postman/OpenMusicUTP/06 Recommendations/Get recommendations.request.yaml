@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/api/recommendations?limit=10"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("tipo de recomendación válido", () => {
+        pm.expect(["guest", "onboarding", "history"]).to.include(body.type);
+      });
+    language: text/javascript
+order: 3830

@@ -9,5 +9,9 @@ scripts:
       const body = pm.response.json();
       pm.test("200", () => pm.response.to.have.status(200));
       pm.test("usuario exportado", () => pm.expect(body.user).to.have.property("id"));
+      pm.test("incluye listening_events y preferences", () => {
+        pm.expect(body.listening_events.length).to.be.above(0);
+        pm.expect(body.preferences.genres.length).to.be.above(0);
+      });
     language: text/javascript
 order: 1000

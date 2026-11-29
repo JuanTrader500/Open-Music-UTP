@@ -1,0 +1,2 @@
+# Mantener terminaciones LF en scripts ejecutados dentro de contenedores Linux
+*.sh text eol=lf

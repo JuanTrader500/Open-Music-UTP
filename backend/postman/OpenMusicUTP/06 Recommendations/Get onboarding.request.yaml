@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/recommendations/onboarding"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("devuelve preferencias", () => pm.expect(body.genres.length).to.eql(3));
+    language: text/javascript
+order: 3820
