@@ -23,6 +23,10 @@ from app.core.security import (
     verify_password,
 )
 from app.core.transactions import transactional
+from app.favorites.service import FavoriteService
+from app.listening.service import ListeningService
+from app.playlists.service import PlaylistService
+from app.recommendations.service import RecommendationService
 
 
 class AuthService:
@@ -85,11 +89,18 @@ class AuthService:
         return token, self.settings.access_token_expire_minutes * 60
 
     def export(self, user: User) -> ExportResponse:
-        """Devuelve los datos personales del usuario (RF-022).
-
-        Las colecciones de otros módulos se completan en fases posteriores.
-        """
-        return ExportResponse(user=UserResponse.model_validate(user))
+        """Devuelve los datos personales completos del usuario (RF-022)."""
+        playlists = PlaylistService(self.db, self.settings).export_user_playlists(user)
+        favorites = FavoriteService(self.db, self.settings).list_favorites(user).items
+        listening_events = ListeningService(self.db, self.settings).export_events(user)
+        preferences = RecommendationService(self.db, self.settings).export_preferences(user)
+        return ExportResponse(
+            user=UserResponse.model_validate(user),
+            playlists=playlists,
+            favorites=favorites,
+            listening_events=listening_events,
+            preferences=preferences,
+        )
 
     @transactional
     def delete_account(self, user: User) -> None:

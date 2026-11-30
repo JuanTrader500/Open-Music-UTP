@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/api/listening/summary"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("resumen incluye top_genres y top_artists", () => {
+        pm.expect(body).to.have.property("top_genres");
+        pm.expect(body).to.have.property("top_artists");
+        pm.expect(body.valid_events).to.be.above(0);
+      });
+    language: text/javascript
+order: 3740

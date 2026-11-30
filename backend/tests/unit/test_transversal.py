@@ -72,18 +72,28 @@ def test_request_id_ignora_uno_invalido():
     assert len(response.headers["X-Request-ID"]) == 32
 
 
-def test_cors_permite_origen_autorizado():
-    response = TestClient(create_app()).get(
-        "/api/health", headers={"Origin": "http://localhost:8080"}
-    )
-    assert response.headers.get("access-control-allow-origin") == "http://localhost:8080"
+def test_cors_permite_origen_autorizado(monkeypatch):
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:8080")
+    get_settings.cache_clear()
+    try:
+        response = TestClient(create_app()).get(
+            "/api/health", headers={"Origin": "http://localhost:8080"}
+        )
+        assert response.headers.get("access-control-allow-origin") == "http://localhost:8080"
+    finally:
+        get_settings.cache_clear()
 
 
-def test_cors_rechaza_origen_no_listado():
-    response = TestClient(create_app()).get(
-        "/api/health", headers={"Origin": "http://evil.example.com"}
-    )
-    assert "access-control-allow-origin" not in response.headers
+def test_cors_rechaza_origen_no_listado(monkeypatch):
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:8080")
+    get_settings.cache_clear()
+    try:
+        response = TestClient(create_app()).get(
+            "/api/health", headers={"Origin": "http://evil.example.com"}
+        )
+        assert "access-control-allow-origin" not in response.headers
+    finally:
+        get_settings.cache_clear()
 
 
 def test_cabeceras_de_seguridad():

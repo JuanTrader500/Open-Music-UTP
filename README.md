@@ -129,11 +129,12 @@ repositorios de otros módulos.
 | `catalog` | Búsqueda, catálogo, géneros, artistas, semillas | Implementado |
 | `catalog/providers` | Proveedores YouTube y simulado | Implementado |
 | `auth` | Registro, login, JWT, privacidad | Implementado |
-| `playlists` | Playlists, favoritos, reordenamiento | Implementado |
-| `frontend` | Búsqueda, tarjetas, reproductor y estados de UI | Implementado |
-| `listening` | Registro de escucha e historial | En progreso |
-| `recommendations` | Onboarding y recomendaciones | En progreso |
-| `simulation` | Generación de datos simulados | En progreso |
+| `playlists` | Playlists y reordenamiento en API y biblioteca | Implementado |
+| `favorites` | Favoritos por usuario | Implementado |
+| `frontend` | Búsqueda, cola, estados, recomendaciones, login y biblioteca | Implementado |
+| `listening` | Registro de escucha, historial y resumen `RN-006` | Implementado |
+| `recommendations` | Onboarding y recomendaciones por estrategias | Implementado |
+| `simulation` | Generación reproducible de usuarios y escuchas demo | Implementado |
 
 ---
 
@@ -152,18 +153,20 @@ forma incremental, documentando el problema que resuelve cada uno.
 | Estructural | **Adapter** | `youtube/adapter.py`, `api/client.js`, `playerController.js` |
 | Estructural | **Proxy** | `catalog/providers/cached_provider.py` |
 | Estructural | **Decorator** | `core/transactions.py` |
-| Estructural | **Facade** | `playlists/service.py`, `catalog/service.py` |
+| Estructural | **Facade** | `playlists/service.py`, `catalog/service.py`, `listening/service.py`, `recommendations/service.py` |
+| Comportamiento | **Chain of Responsibility** | `catalog/genres.py`, `catalog/service.py` |
+| Comportamiento | **Strategy** | `recommendations/strategies.py` |
+| Comportamiento | **State** | `frontend/src/player/playerState.js` |
+| Comportamiento | **Observer** | `frontend/src/player/events.js`, `listeningTracker.js`, `errorHandler.js` |
 
 Documentación relacionada:
 
 - [`docs/design-patterns.md`](docs/design-patterns.md)
 - [`docs/abstract-factory.md`](docs/abstract-factory.md)
 - [`docs/requerimientos-funcionales.md`](docs/requerimientos-funcionales.md)
-
-> El documento detallado de la entrega de patrones estructurales, con escenarios
-> Given/When/Then y trazabilidad al código, se conserva en
-> `.opencode/documentacion_patrones_estructurales.md` como material de trabajo
-> local.
+- [`docs/documentacion_patrones_estructurales.md`](docs/documentacion_patrones_estructurales.md)
+- [`docs/entrega-3-patrones-comportamiento.md`](docs/entrega-3-patrones-comportamiento.md)
+- [`docs/SRS-open_music.md`](docs/SRS-open_music.md)
 
 ---
 
@@ -388,12 +391,12 @@ open-music-utp/
 - [x] Playlists y favoritos en la API.
 - [x] Frontend de búsqueda y reproducción.
 - [x] Interfaz responsive con reproductor integrado.
-- [x] Patrones creacionales y estructurales documentados.
-- [ ] Exponer login, playlists y favoritos en la interfaz.
-- [ ] Registro de escucha e historial en la UI.
-- [ ] Recomendaciones y onboarding completos.
-- [ ] Simulación de usuarios y escuchas.
-- [ ] Cobertura y accesibilidad como criterios de cierre.
+- [x] Patrones creacionales, estructurales y de comportamiento documentados.
+- [x] Exponer login, playlists y favoritos en la interfaz.
+- [x] Registro de escucha e historial en la UI.
+- [x] Recomendaciones y onboarding completos.
+- [x] Simulación de usuarios y escuchas (`python -m app.simulation.cli`).
+- [ ] Auditoría externa de accesibilidad (WCAG AA) en navegadores reales.
 
 ---
 

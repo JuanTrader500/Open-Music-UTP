@@ -113,3 +113,6 @@ class LoginRateLimiter:
 
 #: Instancia única usada por el servicio de auth.
 login_rate_limiter = LoginRateLimiter()
+
+#: Limitador en memoria para reportes públicos de pistas no reproducibles (C-03).
+unplayable_rate_limiter = LoginRateLimiter()

@@ -46,6 +46,7 @@ class Settings(BaseModel):
     access_token_expire_minutes: int = Field(default=60, ge=1)
     cors_origins: str = "http://localhost:8080"
     login_attempts_per_minute: int = Field(default=5, ge=1)
+    unplayable_reports_per_minute: int = Field(default=30, ge=1)
     password_min_length: int = Field(default=8, ge=8)
 
     # Reglas del SRS

@@ -78,6 +78,11 @@ class PlaylistService:
         """Devuelve el detalle con pistas ordenadas o 404 si no es del usuario."""
         return self._detail(self._get_owned(user, playlist_id))
 
+    def export_user_playlists(self, user: User) -> list[PlaylistDetail]:
+        """Devuelve todas las playlists del usuario con su detalle para exportación (RF-022)."""
+        rows = self.repository.list_for_user(user.id)
+        return [self._detail(playlist) for playlist, _count in rows]
+
     # ----------------------------------- Escrituras ------------------------------------
     @transactional
     def create_playlist(self, user: User, data: PlaylistNameIn) -> PlaylistDetail:
