@@ -199,3 +199,105 @@ class CatalogRepository:
         if query:
             statement = statement.where(Artist.name_normalized.contains(query.lower()))
         return int(self.db.scalar(statement) or 0)
+
+    def get_genres_by_ids(self, genre_ids: Sequence[int]) -> list[Genre]:
+        """Devuelve los géneros correspondientes a los identificadores indicados."""
+        if not genre_ids:
+            return []
+        return list(self.db.scalars(select(Genre).where(Genre.id.in_(list(genre_ids)))).all())
+
+    def get_artists_by_ids(self, artist_ids: Sequence[int]) -> list[Artist]:
+        """Devuelve los artistas correspondientes a los identificadores indicados."""
+        if not artist_ids:
+            return []
+        return list(self.db.scalars(select(Artist).where(Artist.id.in_(list(artist_ids)))).all())
+
+    def list_popular_tracks(
+        self,
+        *,
+        limit: int,
+        exclude_track_ids: Sequence[str] = (),
+    ) -> list[tuple[Track, Artist, Genre]]:
+        """Lista canciones embebibles ordenadas por vistas (RF-027)."""
+        statement = (
+            select(Track, Artist, Genre)
+            .join(Artist, Artist.id == Track.artist_id)
+            .join(Genre, Genre.id == Track.genre_id)
+            .where(Track.is_embeddable.is_(True))
+        )
+        if exclude_track_ids:
+            statement = statement.where(Track.track_id.not_in(list(exclude_track_ids)))
+        statement = statement.order_by(Track.view_count.desc(), Track.track_id).limit(limit)
+        return list(self.db.execute(statement).all())
+
+    def list_popular_tracks_by_genres(
+        self,
+        *,
+        genre_ids: Sequence[int],
+        limit: int,
+        exclude_track_ids: Sequence[str] = (),
+    ) -> list[tuple[Track, Artist, Genre]]:
+        """Lista canciones embebibles de los géneros dados, ordenadas por vistas."""
+        if not genre_ids or limit <= 0:
+            return []
+        statement = (
+            select(Track, Artist, Genre)
+            .join(Artist, Artist.id == Track.artist_id)
+            .join(Genre, Genre.id == Track.genre_id)
+            .where(
+                Track.is_embeddable.is_(True),
+                Track.genre_id.in_(list(genre_ids)),
+            )
+        )
+        if exclude_track_ids:
+            statement = statement.where(Track.track_id.not_in(list(exclude_track_ids)))
+        statement = statement.order_by(Track.view_count.desc(), Track.track_id).limit(limit)
+        return list(self.db.execute(statement).all())
+
+    def list_popular_artists_by_genres(
+        self,
+        *,
+        genre_ids: Sequence[int],
+        limit: int,
+        exclude_artist_ids: Sequence[int] = (),
+    ) -> list[Artist]:
+        """Lista artistas con pistas embebibles en esos géneros, por popularidad."""
+        if not genre_ids or limit <= 0:
+            return []
+        statement = (
+            select(Artist)
+            .join(Track, Track.artist_id == Artist.id)
+            .where(
+                Track.is_embeddable.is_(True),
+                Track.genre_id.in_(list(genre_ids)),
+            )
+        )
+        if exclude_artist_ids:
+            statement = statement.where(Artist.id.not_in(list(exclude_artist_ids)))
+        statement = (
+            statement.group_by(Artist.id)
+            .order_by(func.max(Track.view_count).desc(), Artist.name)
+            .limit(limit)
+        )
+        return list(self.db.scalars(statement).all())
+
+    def list_popular_artists(self, *, limit: int) -> list[Artist]:
+        """Lista artistas populares del catálogo embebible."""
+        statement = (
+            select(Artist)
+            .join(Track, Track.artist_id == Artist.id)
+            .where(Track.is_embeddable.is_(True))
+            .group_by(Artist.id)
+            .order_by(func.max(Track.view_count).desc(), Artist.name)
+            .limit(limit)
+        )
+        return list(self.db.scalars(statement).all())
+
+    def get_artist_genre_map(self, artist_ids: Sequence[int]) -> dict[int, int]:
+        """Devuelve un género clasificado representativo para cada artista."""
+        result: dict[int, int] = {}
+        for artist_id in artist_ids:
+            genre_id = self.get_artist_genre_id(artist_id)
+            if genre_id is not None:
+                result[artist_id] = genre_id
+        return result

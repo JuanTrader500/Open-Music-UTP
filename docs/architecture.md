@@ -10,5 +10,5 @@ Usuario -> Frontend (Nginx) -> Backend FastAPI -> PostgreSQL
 ```
 
 Reglas:
-- Los módulos del backend (`auth`, `catalog`, `playlists`, `listening`, `recommendations`) se comunican solo mediante interfaces definidas (`service.py`), nunca accediendo a los modelos o repositorios de otro módulo.
+- Los módulos del backend (`auth`, `catalog`, `playlists`, `favorites`, `listening`, `recommendations`) se comunican solo mediante interfaces definidas (`service.py`), nunca accediendo a los modelos o repositorios de otro módulo.
 - La clave de YouTube nunca llega al navegador (RNF-003).

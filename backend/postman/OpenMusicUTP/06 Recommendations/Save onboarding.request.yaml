@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/api/recommendations/onboarding"
+method: PUT
+headers:
+  Authorization: Bearer {{access_token}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "genre_ids": [1, 7, 23],
+      "artist_ids": []
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("onboarding completo", () => pm.expect(body.completed).to.eql(true));
+    language: text/javascript
+order: 3810
