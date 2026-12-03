@@ -7,9 +7,16 @@ contratos de salida.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy.orm import Session
 
-from app.catalog.genres import UNCLASSIFIED_CODE, resolve_genre
+from app.catalog.genres import (
+    UNCLASSIFIED_CODE,
+    GenreHandler,
+    GenreResolutionContext,
+    build_genre_resolution_chain,
+)
 from app.catalog.models import Artist, Genre, Track
 from app.catalog.providers.base import validate_query
 from app.catalog.providers.models import TrackMetadata
@@ -42,12 +49,14 @@ class CatalogService:
         *,
         provider: MusicProviderPort | None = None,
         repository: CatalogRepository | None = None,
+        genre_chain: GenreHandler | None = None,
     ) -> None:
         """Recibe la sesión, la configuración y las dependencias inyectables."""
         self.db = db
         self.settings = settings
         self.repository = repository or CatalogRepository(db)
         self.provider = provider or get_music_provider(settings)
+        self.genre_chain = genre_chain or build_genre_resolution_chain()
 
     @transactional
     def search(self, query: str, limit: int) -> SearchResponse:
@@ -135,6 +144,68 @@ class CatalogService:
             self._persist_track(track, seed_genre=genre, preserve_unplayable=False)
         return len(tracks)
 
+    def get_genres_by_ids(self, genre_ids: Sequence[int]) -> list[GenreOut]:
+        """Devuelve géneros por identificador para consumo de otros módulos."""
+        return [GenreOut.model_validate(g) for g in self.repository.get_genres_by_ids(genre_ids)]
+
+    def get_artists_by_ids(self, artist_ids: Sequence[int]) -> list[ArtistOut]:
+        """Devuelve artistas por identificador para consumo de otros módulos."""
+        return [ArtistOut.model_validate(a) for a in self.repository.get_artists_by_ids(artist_ids)]
+
+    def list_popular_tracks(
+        self,
+        *,
+        limit: int,
+        exclude_track_ids: Sequence[str] = (),
+    ) -> list[TrackOut]:
+        """Lista canciones embebibles más vistas del catálogo (RF-027)."""
+        rows = self.repository.list_popular_tracks(
+            limit=limit,
+            exclude_track_ids=exclude_track_ids,
+        )
+        return [self._to_track_out(*row) for row in rows]
+
+    def list_popular_tracks_by_genres(
+        self,
+        *,
+        genre_ids: Sequence[int],
+        limit: int,
+        exclude_track_ids: Sequence[str] = (),
+    ) -> list[TrackOut]:
+        """Lista canciones embebibles populares filtradas por género (RF-025, RF-026)."""
+        rows = self.repository.list_popular_tracks_by_genres(
+            genre_ids=genre_ids,
+            limit=limit,
+            exclude_track_ids=exclude_track_ids,
+        )
+        return [self._to_track_out(*row) for row in rows]
+
+    def list_popular_artists(self, *, limit: int) -> list[ArtistOut]:
+        """Lista artistas populares del catálogo embebible."""
+        return [
+            ArtistOut.model_validate(artist)
+            for artist in self.repository.list_popular_artists(limit=limit)
+        ]
+
+    def list_popular_artists_by_genres(
+        self,
+        *,
+        genre_ids: Sequence[int],
+        limit: int,
+        exclude_artist_ids: Sequence[int] = (),
+    ) -> list[ArtistOut]:
+        """Lista artistas populares en los géneros indicados (RF-026)."""
+        artists = self.repository.list_popular_artists_by_genres(
+            genre_ids=genre_ids,
+            limit=limit,
+            exclude_artist_ids=exclude_artist_ids,
+        )
+        return [ArtistOut.model_validate(artist) for artist in artists]
+
+    def get_artist_genre_map(self, artist_ids: Sequence[int]) -> dict[int, int]:
+        """Mapea cada artista a su género inferido desde sus canciones."""
+        return self.repository.get_artist_genre_map(artist_ids)
+
     def _persist_track(
         self,
         metadata: TrackMetadata,
@@ -142,38 +213,26 @@ class CatalogService:
         seed_genre: Genre | None = None,
         preserve_unplayable: bool = True,
     ) -> Track:
-        """Inserta o actualiza una canción resolviendo su género."""
+        """Inserta o actualiza una canción resolviendo su género con la cadena."""
         artist = self.repository.get_or_create_artist(metadata.channel_title)
-        if seed_genre is not None:
-            genre_id = seed_genre.id
-            genre_source = "seed"
-        else:
-            existing = self.repository.get_track(metadata.track_id)
-            if existing is not None and existing.genre_source == "seed":
-                genre_id = existing.genre_id
-                genre_source = existing.genre_source
-            else:
-                unclassified = self._unclassified_genre()
-                category_genre_id = (
-                    existing.genre_id
-                    if existing is not None and existing.genre_source == "youtube_category"
-                    else None
-                )
-                resolution = resolve_genre(
-                    seed_genre_id=None,
-                    artist_genre_id=self.repository.get_artist_genre_id(artist.id),
-                    category_genre_id=category_genre_id,
-                    unclassified_genre_id=unclassified.id,
-                )
-                genre_id = resolution.genre_id
-                genre_source = resolution.source
+        existing = None if seed_genre is not None else self.repository.get_track(metadata.track_id)
+        resolution = self.genre_chain.handle(
+            GenreResolutionContext(
+                artist_id=artist.id,
+                seed_genre_id=seed_genre.id if seed_genre is not None else None,
+                existing_genre_id=existing.genre_id if existing is not None else None,
+                existing_genre_source=existing.genre_source if existing is not None else None,
+                find_artist_genre=self.repository.get_artist_genre_id,
+                find_unclassified_genre_id=lambda: self._unclassified_genre().id,
+            )
+        )
 
         return self.repository.upsert_track(
             track_id=metadata.track_id,
             title=metadata.title,
             artist_id=artist.id,
-            genre_id=genre_id,
-            genre_source=genre_source,
+            genre_id=resolution.genre_id,
+            genre_source=resolution.source,
             duration_s=metadata.duration_s,
             view_count=metadata.view_count,
             like_count=metadata.like_count,

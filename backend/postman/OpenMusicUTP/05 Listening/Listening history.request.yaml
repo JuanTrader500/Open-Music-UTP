@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{base_url}}/api/listening/history?limit=10&offset=0"
+method: GET
+headers:
+  Authorization: Bearer {{access_token}}
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json();
+      pm.test("200", () => pm.response.to.have.status(200));
+      pm.test("historial contiene eventos", () => pm.expect(body.total).to.be.above(0));
+    language: text/javascript
+order: 3730

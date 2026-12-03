@@ -72,7 +72,7 @@ import app.playlists.models  # noqa: E402, F401
 import app.recommendations.models  # noqa: E402, F401
 from app.core.base import Base  # noqa: E402
 from app.core.database import get_db  # noqa: E402
-from app.core.security import login_rate_limiter  # noqa: E402
+from app.core.security import login_rate_limiter, unplayable_rate_limiter  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -112,11 +112,13 @@ def client(db_session):
     """Cliente HTTP con la dependencia de base de datos apuntando a la prueba."""
     app.dependency_overrides[get_db] = lambda: db_session
     login_rate_limiter.clear()
+    unplayable_rate_limiter.clear()
     try:
         with TestClient(app) as test_client:
             yield test_client
     finally:
         login_rate_limiter.clear()
+        unplayable_rate_limiter.clear()
         app.dependency_overrides.clear()
 
 

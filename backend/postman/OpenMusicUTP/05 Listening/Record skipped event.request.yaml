@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/api/listening/events"
+method: POST
+headers:
+  Authorization: Bearer {{access_token}}
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+      "track_id": "{{track_id}}",
+      "seconds_listened": 12,
+      "duration_s": 215,
+      "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const body = pm.response.json();
+      pm.test("201", () => pm.response.to.have.status(201));
+      pm.test("marcada omitida (<30s)", () => pm.expect(body.skipped).to.eql(true));
+    language: text/javascript
+order: 3710

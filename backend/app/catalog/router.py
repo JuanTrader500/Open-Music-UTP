@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.catalog.schemas import ArtistListResponse, GenreOut, SearchResponse, TrackOut
 from app.catalog.service import CatalogService
 from app.core.config import Settings, get_settings
 from app.core.database import get_db
+from app.core.security import unplayable_rate_limiter
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -54,11 +55,15 @@ def get_track(
     summary="Marcar una canción como no reproducible",
 )
 def mark_unplayable(
+    request: Request,
     track_id: str = Path(..., min_length=1, max_length=32),
     db: Session = Depends(get_db),
     settings: Settings = Depends(get_settings),
 ) -> Response:
-    """Marca una canción como no reproducible (RF-009, RN-012)."""
+    """Marca una canción como no reproducible con límite de tasa por IP (RF-009, RN-012)."""
+    client_ip = request.client.host if request.client else "unknown"
+    unplayable_rate_limiter.check(client_ip, settings.unplayable_reports_per_minute)
+    unplayable_rate_limiter.register_failure(client_ip)
     _service(db, settings).mark_unplayable(track_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

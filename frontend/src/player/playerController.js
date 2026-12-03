@@ -1,4 +1,6 @@
 const IFRAME_API_URL = "https://www.youtube.com/iframe_api";
+const VOLUME_STORAGE_KEY = "openmusic.player.volume";
+const MUTED_STORAGE_KEY = "openmusic.player.muted";
 
 let iframeApiPromise = null;
 
@@ -13,6 +15,46 @@ const STATE_LABELS = {
 
 export function resetIframeApiForTests() {
   iframeApiPromise = null;
+}
+
+export function loadSavedVolume(storage = globalThis.localStorage) {
+  try {
+    const raw = storage?.getItem?.(VOLUME_STORAGE_KEY);
+    if (raw === null || raw === undefined || raw === "") return 100;
+    const parsed = Number(raw);
+    if (!Number.isFinite(parsed)) return 100;
+    return Math.min(100, Math.max(0, Math.round(parsed)));
+  } catch {
+    return 100;
+  }
+}
+
+export function saveVolume(level, storage = globalThis.localStorage) {
+  const clamped = Math.min(100, Math.max(0, Math.round(Number(level) || 0)));
+  try {
+    storage?.setItem?.(VOLUME_STORAGE_KEY, String(clamped));
+  } catch {
+    // Almacenamiento bloqueado o no disponible.
+  }
+  return clamped;
+}
+
+export function loadSavedMuted(storage = globalThis.localStorage) {
+  try {
+    return storage?.getItem?.(MUTED_STORAGE_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function saveMuted(muted, storage = globalThis.localStorage) {
+  const flag = Boolean(muted);
+  try {
+    storage?.setItem?.(MUTED_STORAGE_KEY, String(flag));
+  } catch {
+    // Almacenamiento bloqueado o no disponible.
+  }
+  return flag;
 }
 
 /**
@@ -62,12 +104,14 @@ export class YouTubePlayer {
   constructor({
     elementId = "youtube-player",
     loadApi = loadIframeApi,
+    storage = globalThis.localStorage,
     onReady,
     onStateChange,
     onError,
   } = {}) {
     this.elementId = elementId;
     this.loadApi = loadApi;
+    this.storage = storage;
     this.onReady = onReady;
     this.onStateChange = onStateChange;
     this.onError = onError;
@@ -76,6 +120,8 @@ export class YouTubePlayer {
     this.readyPromise = null;
     this.resolveReady = null;
     this.rejectReady = null;
+    this.volume = loadSavedVolume(storage);
+    this.muted = loadSavedMuted(storage);
   }
 
   async mount() {
@@ -112,6 +158,7 @@ export class YouTubePlayer {
         events: {
           onReady: () => {
             this.ready = true;
+            this._applyAudioPreferences();
             this.resolveReady?.(this.player);
             this.resolveReady = null;
             this.rejectReady = null;
@@ -167,12 +214,42 @@ export class YouTubePlayer {
     this.player?.seekTo?.(seconds, true);
   }
 
+  setVolume(level) {
+    this.volume = saveVolume(level, this.storage);
+    if (this.volume > 0 && this.muted) {
+      this.muted = saveMuted(false, this.storage);
+      this.player?.unMute?.();
+    }
+    this.player?.setVolume?.(this.volume);
+    return this.volume;
+  }
+
+  setMuted(muted) {
+    this.muted = saveMuted(muted, this.storage);
+    if (this.muted) {
+      this.player?.mute?.();
+    } else {
+      this.player?.unMute?.();
+      this.player?.setVolume?.(this.volume);
+    }
+    return this.muted;
+  }
+
   getCurrentTime() {
     return this.player?.getCurrentTime?.() ?? 0;
   }
 
   getDuration() {
     return this.player?.getDuration?.() ?? 0;
+  }
+
+  _applyAudioPreferences() {
+    this.player?.setVolume?.(this.volume);
+    if (this.muted) {
+      this.player?.mute?.();
+    } else {
+      this.player?.unMute?.();
+    }
   }
 
   destroy() {

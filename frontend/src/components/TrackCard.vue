@@ -12,9 +12,17 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  isFavorite: {
+    type: Boolean,
+    default: false,
+  },
+  canSave: {
+    type: Boolean,
+    default: false,
+  },
 });
 
-const emit = defineEmits(["play"]);
+const emit = defineEmits(["play", "enqueue", "enqueue-next", "toggle-favorite", "add-to-playlist"]);
 
 const imageFailed = ref(false);
 const durationLabel = computed(() => formatDuration(props.track.duration_s));
@@ -63,5 +71,51 @@ watch(
         </span>
       </span>
     </button>
+
+    <div class="track-card__actions">
+      <button
+        class="track-card__action"
+        type="button"
+        title="Reproducir a continuación"
+        aria-label="Reproducir a continuación"
+        @click.stop="emit('enqueue-next', track)"
+      >
+        Siguiente
+      </button>
+      <button
+        class="track-card__action"
+        type="button"
+        title="Agregar al final de la cola"
+        aria-label="Agregar a la cola"
+        @click.stop="emit('enqueue', track)"
+      >
+        + Cola
+      </button>
+      <button
+        class="track-card__action"
+        :class="{ 'track-card__action--fav': isFavorite }"
+        type="button"
+        :aria-label="isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'"
+        :title="
+          canSave
+            ? isFavorite
+              ? 'Quitar de favoritos'
+              : 'Agregar a favoritos'
+            : 'Inicia sesión para guardar favoritos'
+        "
+        @click.stop="emit('toggle-favorite', track)"
+      >
+        {{ isFavorite ? "♥" : "♡" }}
+      </button>
+      <button
+        class="track-card__action track-card__action--playlist"
+        type="button"
+        :title="canSave ? 'Guardar en una playlist' : 'Inicia sesión para guardar en playlists'"
+        aria-label="Guardar en playlist"
+        @click.stop="emit('add-to-playlist', track)"
+      >
+        + Playlist
+      </button>
+    </div>
   </article>
 </template>
